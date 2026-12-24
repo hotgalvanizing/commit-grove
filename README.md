@@ -2,7 +2,19 @@
 
 输入用户名和年份，或导入现有数据，在浏览器里生成可拆装的 GitHub 3D 贡献年历。黑色底座长期复用，柱板和带年份的铭牌可独立替换。默认示例使用模拟数据。项目灵感来自 [VibeSkyline](https://vibeskyline.com/)，为独立实现，与 GitHub 和 VibeSkyline 均无隶属关系。
 
-## 部署到 GitHub Pages
+[在线生成模型](https://hotgalvanizing.github.io/commit-grove/) · [打印与装配](#打印与装配) · [数据与隐私](#数据隐私和可用性)
+
+[![Commit Grove 公开示例，使用模拟贡献数据](docs/preview.png)](https://hotgalvanizing.github.io/commit-grove/)
+
+## 更新本站
+
+本仓库用 `main` 维护源码，GitHub Pages 从 `gh-pages` 分支根目录发布。只更新 `main` 不会改变线上版本。在本地 `main` 提交改动并通过测试后，可用以下命令同步两个分支。
+
+```bash
+npm test && git push --atomic origin main main:gh-pages
+```
+
+## 部署到自己的 GitHub Pages
 
 GitHub Free 可用公开仓库托管。无需自建服务器、数据库、域名或站点密钥。建议新建空仓库，避免覆盖已有网站。[官方托管说明](https://docs.github.com/zh/pages/getting-started-with-github-pages/what-is-github-pages) 和 [发布设置](https://docs.github.com/zh/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)。
 
