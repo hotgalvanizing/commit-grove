@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f6f6">
+<title>Commit Grove · 代码森林 | GitHub 3D 贡献年历</title>
+<meta name="description" content="用 GitHub 每日贡献生成可拆装的 3D 打印模型。在线预览，分件下载底座、柱板和铭牌。">
+<link rel="icon" href="./logo.svg">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header><div class="wrap top">
+  <div class="brand"><img src="./logo.svg" width="35" height="35" alt="">Commit Grove</div>
+  <h1>代码森林 · GitHub 3D 贡献年历</h1>
+  <nav aria-label="文件和帮助">
+    <button class="btn quiet" id="help" aria-label="使用指南"><i data-icon="book"></i><span>使用指南</span></button>
+    <button class="btn secondary" id="import" aria-label="导入数据"><i data-icon="upload"></i><span>导入数据</span></button>
+    <button class="btn primary" id="export"><i data-icon="download"></i>导出模型</button>
+  </nav>
+</div></header>
+<main class="wrap">
+  <div class="left">
+    <section id="stage" aria-label="模型预览">
+      <canvas tabindex="0" id="scene" aria-label="拖动或按方向键旋转模型，滚轮或加减键缩放，按 0 复位"></canvas>
+      <div class="stage-head">
+        <div class="source"><span></span><b id="source">示例数据</b></div>
+        <div class="toggle" aria-label="查看装配方式">
+          <button id="together" aria-pressed="true"><i data-icon="box"></i>组装</button>
+          <button id="apart" aria-pressed="false"><i data-icon="layers"></i>拆解</button>
+        </div>
+      </div>
+      <div class="stage-foot">
+        <div class="toolbar">
+          <button id="minus" aria-label="缩小" title="缩小"><i data-icon="minus"></i></button>
+          <button id="plus" aria-label="放大" title="放大"><i data-icon="plus"></i></button>
+          <span></span>
+          <button id="home" aria-label="复位视角" title="复位视角"><i data-icon="reset"></i></button>
+        </div>
+        <div class="gestures"><i data-icon="mouse"></i>拖动旋转<span>·</span>滚轮缩放</div>
+        <button class="toolbar" id="full" title="全屏查看" aria-label="全屏查看"><i data-icon="full"></i></button>
+      </div>
+      <noscript>请启用 JavaScript 以生成模型。</noscript>
+    </section>
+    <section class="panel calendar" aria-label="贡献日历">
+      <div class="row cal-head">
+        <h2><i data-icon="calendar"></i><span id="calTitle">年度贡献</span></h2>
+        <div id="stats"></div>
+      </div>
+      <div id="map"></div>
+      <div class="row cal-foot">
+        <div class="measure"><i data-icon="ruler"></i><span id="dimensions"></span></div>
+        <div class="scale">少<span id="scale"></span>多</div>
+      </div>
+    </section>
+  </div>
+  <aside class="panel">
+    <form id="lookup">
+      <h2><i data-icon="github"></i>贡献数据</h2>
+      <div class="input-row">
+        <label>GitHub 用户名<span class="input"><b>@</b><input id="username" name="username" maxlength="39" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="输入用户名" required></span></label>
+        <label>年份<span class="input"><select id="year"></select><i data-icon="down"></i></span></label>
+      </div>
+      <button class="btn generate" id="generate" type="submit"><span>生成模型</span><i data-icon="arrow"></i></button>
+      <p class="hint">通过 <a href="https://github.com/grubersjoe/github-contributions-api" target="_blank" rel="noopener noreferrer">第三方接口</a> 查询公开贡献，仅发送用户名和年份。</p>
+      <div id="error" role="alert" hidden></div>
+    </form>
+    <div class="styles">
+      <div class="row"><h2><i data-icon="settings"></i>模型设置</h2><button id="reset"><i data-icon="reset"></i>重置</button></div>
+      <div class="field">
+        <div class="row"><span>柱体形状</span></div>
+        <div class="shapes">
+          <button id="chamfer" class="choice" aria-pressed="true"><i data-icon="block"></i>切角方柱</button>
+          <button id="round" class="choice" aria-pressed="false"><i data-icon="cylinder"></i>圆柱</button>
+        </div>
+      </div>
+      <label class="field">
+        <span class="row">最大柱高<output id="heightLabel" for="height"></output></span>
+        <input type="range" id="height" min="6" max="50" step="1" value="28">
+      </label>
+      <div class="field">
+        <div class="row">柱体颜色<span id="colorName"></span></div>
+        <div id="colors" aria-label="柱体颜色"></div>
+      </div>
+      <label class="field">铭牌文字
+        <span class="input"><i data-icon="type"></i><input type="text" id="label" maxlength="39" autocapitalize="none" spellcheck="false" required><span id="tagYear"></span></span>
+      </label>
+      <div id="labelError" role="alert" hidden>限 1 至 39 个英文字母、数字或连字符。</div>
+    </div>
+  </aside>
+</main>
+<footer class="wrap">
+  <span><i data-icon="lock"></i>模型在本机生成，导入文件不会上传</span>
+  <span>灵感来自 <a href="https://vibeskyline.com/" target="_blank" rel="noopener noreferrer">VibeSkyline <i data-icon="external"></i></a></span>
+</footer>
+<div id="tip" hidden></div>
+<div role="status" id="toast" hidden></div>
+
+<dialog id="importDialog" aria-labelledby="importTitle">
+  <div class="row"><h2 id="importTitle"><i data-icon="upload"></i>导入本地数据</h2><button class="close" aria-label="关闭"><i data-icon="close"></i></button></div>
+  <form id="upload">
+    <label id="drop"><i data-icon="file"></i><b id="filename">选择文件，或拖放到这里</b><small>VibeSkyline 3MF · CSV · JSON</small>
+      <input type="file" id="file" accept=".3mf,.csv,.json" required>
+    </label>
+    <div class="input-row">
+      <label>铭牌文字<span class="input"><input id="fileName" type="text" required maxlength="39" pattern="[a-zA-Z0-9\-]{1,39}" title="限字母、数字和连字符" spellcheck="false" placeholder="GitHub 用户名"></span></label>
+      <label>数据年份<span class="input"><select id="fileYear"></select><i data-icon="down"></i></span></label>
+    </div>
+    <p>可读取原始 VibeSkyline Core 3MF（v2，最多 8 MiB）、GitHub 贡献日历 JSON，或表头为 <code>date,count</code>、<code>date,height_mm</code> 的 CSV。<button class="link" id="csv" type="button">下载示例 CSV</button></p>
+    <p id="fileError" role="alert" hidden></p>
+    <button class="btn primary wide" type="submit">导入并生成模型</button>
+  </form>
+</dialog>
+<dialog id="exportDialog" aria-labelledby="exportTitle">
+  <div class="row"><h2 id="exportTitle"><i data-icon="download"></i>导出模型</h2><button class="close" aria-label="关闭"><i data-icon="close"></i></button></div>
+  <p id="summary"></p>
+  <div id="exportParts">
+    <label><input type="checkbox" value="base" checked><span>可复用底座<small>黑色 · 首次打印</small></span><i data-icon="base"></i></label>
+    <label><input type="checkbox" value="tray" checked><span>年度柱板<small id="colorInfo"></small></span><i data-icon="columns"></i></label>
+    <label><input type="checkbox" value="plate" checked><span>侧面铭牌<small>黑底白字 · 字面朝上</small></span><i data-icon="text"></i></label>
+    <label><input type="checkbox" value="assembly"><span>组装预览<small>仅用于查看装配效果</small></span><i data-icon="box"></i></label>
+  </div>
+  <p>单件下载 3MF，多件打包为 ZIP。各部件以毫米为单位，请在切片器中确认材料和打印参数。</p>
+  <button class="btn primary wide" id="download"><i data-icon="download"></i><span>下载模型</span></button>
+</dialog>
+<dialog id="guideDialog" aria-labelledby="guideTitle">
+  <div class="row"><h2 id="guideTitle"><i data-icon="book"></i>使用指南</h2><button class="close" aria-label="关闭"><i data-icon="close"></i></button></div>
+  <h3>01　选择数据</h3>
+  <p>首页用模拟数据展示效果。输入 GitHub 用户名和年份，点击「生成模型」后才会联网。<a href="https://github.com/grubersjoe/github-contributions-api" target="_blank" rel="noopener noreferrer">公开数据服务</a>可见用户名、年份及 IP，结果可能有缓存。也可用「导入数据」在本机生成。</p>
+  <h3>02　查看每一天</h3>
+  <p>每列代表一周。贡献越多，柱子越高。贡献数取平方根映射到最大柱高，零贡献日保留 0.4 mm 矮柱，缺失的日期留空。导入柱高或 3MF 时保留原始高度。拖动旋转，双指缩放，双击恢复视角。点击「拆解」可看清部件。</p>
+  <h3>03　分件打印</h3>
+  <p>底座、柱板和铭牌按原比例分盘打印。铭牌两个部件须保持相对位置，分别指定黑色和白色。若首层和后续层高都为 0.2 mm，可在第 9 层换白色。长用户名可能分两行，打印前检查细字与卡口。</p>
+  <h3>04　按年替换</h3>
+  <p>柱板后沿的凸耳对准槽口，自上放入。轻弯铭牌，扣入斜面两端。拆卸时从底部小孔轻推。柱板靠自重固定，搬运时请托住。下一年只需导出柱板和铭牌。</p>
+  <p class="fine">Commit Grove（代码森林）是独立项目，灵感来自 VibeSkyline。GitHub 标志归 GitHub 所有。本工具与 GitHub 无隶属关系。</p>
+</dialog>
+<script type="module" src="./src/app.js"></script>
+</body>
+</html>
