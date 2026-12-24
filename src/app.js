@@ -1,5 +1,7 @@
 import { icon } from './icons.js'
 import { buildModel } from './model/index.js'
+import { buildInk, plateStyles } from './model/inscription.js'
+import { plateFace } from './plateFace.js'
 import { Viewer } from './view.js'
 import { example, calendar, fromMesh, heights } from './calendar.js'
 import { fetchContributions, parseContributions } from './contributions.js'
@@ -22,7 +24,7 @@ for (const i of all('[data-icon]')) i.innerHTML=icon(i.dataset.icon)
 const palette = [
   ['#127653','松针绿'],['#266F9C','深海蓝'],['#8765B1','紫藤'],['#DC8043','琥珀橙'],['#BC5254','枫叶红']
 ]
-const defaults = {color:palette[0][0],shape:'chamfer'}
+const defaults = {color:palette[0][0],shape:'chamfer',plateStyle:'classic'}
 let state
 let selectedId=0
 let positions = new Map()
@@ -98,6 +100,9 @@ function rebuild() {
   const rows=heights(state.data,state.peak)
   const model=buildModel({...state,rows})
   Object.assign(state,{model,rows})
+  $('platePreview').innerHTML=plateFace(model.ink)
+  for (const item of all('#plateStyles button')) pressed(item,item.dataset.style===state.plateStyle)
+  if ($('plateDialog').open) drawOptions()
   const realPeak=Math.max(...rows.flat().filter(v=>v!==null),0)
   viewer.set(model,state.data.width,realPeak||.4,state.color)
   $('dimensions').textContent='167.2 × 39 × '+number(14.2+realPeak)+' mm'
@@ -144,8 +149,44 @@ $('label').oninput=e=>{
   const name=e.target.value
   const ok=/^[a-zA-Z0-9-]{1,39}$/.test(name)
   $('labelError').hidden=ok
+  $('label').setAttribute('aria-invalid',String(!ok))
   $('export').disabled=!ok
   if (ok) {state.username=name;rebuild()}
+}
+function choosePlate(key) {
+  state.plateStyle=key
+  rebuild()
+}
+for (const [key,style] of Object.entries(plateStyles)) {
+  const button=document.createElement('button')
+  button.className='choice'
+  button.dataset.style=key
+  button.title=style.detail
+  button.textContent=style.name
+  button.onclick=()=>choosePlate(key)
+  $('plateStyles').append(button)
+}
+function drawOptions() {
+  const list=$('plateList')
+  list.replaceChildren()
+  for (const [key,style] of Object.entries(plateStyles)) {
+    const selected=state.plateStyle===key
+    const ink=selected?state.model.ink:buildInk({...state,plateStyle:key})
+    const button=document.createElement('button')
+    button.dataset.style=key
+    button.innerHTML='<span class="row"><strong>'+style.name+'</strong><i>'+icon('check')+'</i></span>'+
+      plateFace(ink)+'<small>'+style.detail+'</small>'
+    pressed(button,selected)
+    button.onclick=()=>{
+      $('plateDialog').close()
+      choosePlate(key)
+    }
+    list.append(button)
+  }
+}
+$('compare').onclick=$('platePreview').onclick=()=>{
+  drawOptions()
+  $('plateDialog').showModal()
 }
 function split(on) {
   pressed($('together'),!on)
@@ -171,10 +212,12 @@ document.addEventListener('keydown',e=>{
 })
 
 function load(data,year,username,source,reset=false) {
-  state={...defaults,...(reset?{}:{shape:state?.shape||defaults.shape,color:state?.color||defaults.color}),
+  const choices=reset||!state ? defaults : {shape:state.shape,color:state.color,plateStyle:state.plateStyle}
+  state={...choices,
     username, originalName:username, source, year, data, peak:data.rawHeights?data.max:28}
   $('label').value=username
   $('labelError').hidden=true
+  $('label').removeAttribute('aria-invalid')
   $('export').disabled=false
   $('tagYear').textContent=year
   $('year').value=String(Math.min(year,current))
@@ -292,6 +335,7 @@ $('exportParts').onchange=describeExport
 $('export').onclick=()=>{
   $('summary').textContent=state.username+'  /  '+state.year+'　·　'+state.source+
     (state.source==='示例数据'?'（模拟贡献）':'')
+  $('plateInfo').textContent=plateStyles[state.plateStyle].name+' · 黑底白字 · 字面朝上'
   $('colorInfo').textContent=colorName()+' · '+(state.shape==='round'?'圆柱':'切角方柱')
   describeExport()
   $('exportDialog').showModal()

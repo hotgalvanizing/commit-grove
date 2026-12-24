@@ -82,6 +82,13 @@
         <div class="row">柱体颜色<span id="colorName"></span></div>
         <div id="colors" aria-label="柱体颜色"></div>
       </div>
+      <div class="field" id="plateSettings">
+        <div class="row"><span id="plateHeading">铭牌样式</span>
+          <button id="compare" class="link" aria-haspopup="dialog"><i data-icon="full"></i>放大对比</button>
+        </div>
+        <div id="plateStyles" class="shapes" role="group" aria-labelledby="plateHeading"></div>
+        <button id="platePreview" aria-label="放大对比三款铭牌" aria-haspopup="dialog"></button>
+      </div>
       <label class="field">铭牌文字
         <span class="input"><i data-icon="type"></i><input type="text" id="label" maxlength="39" autocapitalize="none" spellcheck="false" required><span id="tagYear"></span></span>
       </label>
@@ -111,13 +118,18 @@
     <button class="btn primary wide" type="submit">导入并生成模型</button>
   </form>
 </dialog>
+<dialog id="plateDialog" aria-labelledby="plateTitle">
+  <div class="row"><h2 id="plateTitle"><i data-icon="text"></i>选择铭牌样式</h2><button class="close" aria-label="关闭"><i data-icon="close"></i></button></div>
+  <p>下方是当前模型的三款铭牌。点击任意一款即可应用。</p>
+  <div id="plateList"></div>
+</dialog>
 <dialog id="exportDialog" aria-labelledby="exportTitle">
   <div class="row"><h2 id="exportTitle"><i data-icon="download"></i>导出模型</h2><button class="close" aria-label="关闭"><i data-icon="close"></i></button></div>
   <p id="summary"></p>
   <div id="exportParts">
     <label><input type="checkbox" value="base" checked><span>可复用底座<small>黑色 · 首次打印</small></span><i data-icon="base"></i></label>
     <label><input type="checkbox" value="tray" checked><span>年度柱板<small id="colorInfo"></small></span><i data-icon="columns"></i></label>
-    <label><input type="checkbox" value="plate" checked><span>侧面铭牌<small>黑底白字 · 字面朝上</small></span><i data-icon="text"></i></label>
+    <label><input type="checkbox" value="plate" checked><span>侧面铭牌<small id="plateInfo"></small></span><i data-icon="text"></i></label>
     <label><input type="checkbox" value="assembly"><span>组装预览<small>仅用于查看装配效果</small></span><i data-icon="box"></i></label>
   </div>
   <p>单件下载 3MF，多件打包为 ZIP。各部件以毫米为单位，请在切片器中确认材料和打印参数。</p>
@@ -129,9 +141,11 @@
   <p>首页用模拟数据展示效果。输入 GitHub 用户名和年份，点击「生成模型」后才会联网。<a href="https://github.com/grubersjoe/github-contributions-api" target="_blank" rel="noopener noreferrer">公开数据服务</a>可见用户名、年份及 IP，结果可能有缓存。也可用「导入数据」在本机生成。</p>
   <h3>02　查看每一天</h3>
   <p>每列代表一周。贡献越多，柱子越高。贡献数取平方根映射到最大柱高，零贡献日保留 0.4 mm 矮柱，缺失的日期留空。导入柱高或 3MF 时保留原始高度。拖动旋转，双指缩放，双击恢复视角。点击「拆解」可看清部件。</p>
-  <h3>03　分件打印</h3>
+  <h3>03　选择铭牌</h3>
+  <p>在「铭牌样式」中选择简约、波形或年份章。点击「放大对比」可查看同一用户名和年份的三种排版。波形按每周已有柱子的平均高度绘制，缺少记录的周留空。三款使用相同的黑色卡扣底板，导出时可单独勾选侧面铭牌。</p>
+  <h3>04　分件打印</h3>
   <p>底座、柱板和铭牌按原比例分盘打印。铭牌两个部件须保持相对位置，分别指定黑色和白色。若首层和后续层高都为 0.2 mm，可在第 9 层换白色。长用户名可能分两行，打印前检查细字与卡口。</p>
-  <h3>04　按年替换</h3>
+  <h3>05　按年替换</h3>
   <p>柱板后沿的凸耳对准槽口，自上放入。轻弯铭牌，扣入斜面两端。拆卸时从底部小孔轻推。柱板靠自重固定，搬运时请托住。下一年只需导出柱板和铭牌。</p>
   <p class="fine">Commit Grove（代码森林）是独立项目，灵感来自 VibeSkyline。GitHub 标志归 GitHub 所有。本工具与 GitHub 无隶属关系。</p>
 </dialog>

@@ -2,6 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildModel, assemble } from './index.js'
+import { plateFace } from '../plateFace.js'
 
 function watertight({v,f}) {
   const vertices = new Set(v.map(p => p.map(Math.fround).join(',')))
@@ -74,7 +75,73 @@ test('all supported glyphs and years, including long names', () => {
 
 test('bad inputs never reach the mesh exporter', () => {
   for (const patch of [{username:''},{username:'a'.repeat(40)},{year:'abc'},{rows:calendar(55)},
-    {rows:calendar(0)},{rows:Array.from({length:7},()=>[NaN])},{shape:'bad'}]) {
+    {plateStyle:'unknown'},{rows:calendar(0)},{rows:Array.from({length:7},()=>[NaN])},{shape:'bad'}]) {
     assert.throws(() => buildModel({...opts,...patch}))
+  }
+})
+
+test('three plate layouts retain the common stand, plate, tray and relief height',()=>{
+  const input={...opts,rows:calendar(54)}
+  const original=buildModel(input)
+  for(const plateStyle of ['classic','wave','stamp']) {
+    const {base,tray,plate,ink}=buildModel({...input,plateStyle})
+    assert.equal(base,original.base)
+    assert.equal(plate,original.plate)
+    assert.deepEqual(tray,original.tray)
+    assert.deepEqual(new Set(ink.v.map(p=>p[2])),new Set([1.6,2.2]))
+    if (plateStyle==='classic') assert.deepEqual(ink,original.ink)
+    else assert.notDeepEqual(ink,original.ink)
+    assert.match(plateFace(ink),/fill-rule="evenodd"/)
+    if (plateStyle==='stamp') {
+      const x=ink.v.map(p=>p[0])
+      assert.ok(Math.abs((Math.min(...x)+Math.max(...x))/2-78.05)<1e-5)
+    }
+  }
+})
+
+test('new layouts fit the plaque for long names, all characters and varied years',()=>{
+  for (const plateStyle of ['wave','stamp']) {
+    for (const username of ['W'.repeat(39),'m'.repeat(39),'A','abcdefghijklmnopqrstuvwxyz',
+      'ABCDEFGHIJKLMNOPQRSTUVWXYZ','0123456789-user']) {
+      for (const year of [1111,2026,2044,2088]) {
+        const {ink}=buildModel({...opts,rows:calendar(54),username,year,plateStyle})
+        watertight(ink)
+        for (const [x,y] of ink.v) assert.ok(x>4 && x<152 && y>.6 && y<11.6)
+        assert.ok(!plateFace(ink).includes('NaN'))
+      }
+    }
+  }
+})
+
+test('wave bars follow actual weekly averages, skipping missing weeks',()=>{
+  const rows=Array.from({length:7},()=>[null,null,null,null])
+  rows[0][0]=1
+  rows[6][0]=3
+  rows[1][2]=4
+  rows[2][3]=.4
+  const {ink}=buildModel({...opts,rows,plateStyle:'wave'})
+  const bars=ink.v.slice(-24)
+  const centers=[]
+  for (let i=0;i<3;i++) {
+    const pts=bars.slice(i*8,i*8+8)
+    const x=pts.map(p=>p[0]),y=pts.map(p=>p[1])
+    const h=Math.max(...y)-Math.min(...y)
+    centers.push((Math.max(...x)+Math.min(...x))/2)
+    assert.ok(Math.abs(h-(.85+5.7*[2,4,.4][i]/4))<1e-5)
+  }
+  assert.ok(Math.abs(centers[1]-centers[0]-2*(centers[2]-centers[1]))<1e-5)
+})
+
+test('wave lines keep 0.50 mm gaps and print width in all supported full years',()=>{
+  for (const n of [52,53,54]) {
+    const {ink}=buildModel({...opts,rows:calendar(n),plateStyle:'wave',username:'W'.repeat(39)})
+    const bars=ink.v.slice(-n*8)
+    let previous=0
+    for (let i=0;i<n;i++) {
+      const xs=bars.slice(i*8,i*8+8).map(p=>p[0])
+      assert.ok(Math.min(...xs)-previous>=.49999)
+      assert.ok(Math.max(...xs)-Math.min(...xs)>=.63999)
+      previous=Math.max(...xs)
+    }
   }
 })

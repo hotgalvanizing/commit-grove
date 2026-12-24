@@ -58,3 +58,24 @@ test('铭牌两种材料和整套三个文件可重新解包，文字与牌面�
   }
   assert.equal(Math.max(...model.plate.v.map(p=>p[2])),Math.min(...model.ink.v.map(p=>p[2])))
 })
+
+test('wave and stamp downloads use the selected relief on both plaque and assembly',()=>{
+  const common={rows:heights(example(2028),22),year:2028,username:'user',color:'#18805C',peak:22,source:'示例数据',shape:'round'}
+  for(const plateStyle of ['wave','stamp']) {
+    const model=buildModel({...common,plateStyle})
+    const settings={...common,plateStyle,model}
+    const single=output(settings,['plate'])
+    const pack=output(settings,['base','tray','plate','assembly'])
+    assert.equal(single.name,'commit-grove-user-2028-plate-'+plateStyle+'.3mf')
+    assert.equal(pack.name,'commit-grove-user-2028-'+plateStyle+'.zip')
+    const files=unzipSync(pack.bytes)
+    const xml=bytes=>strFromU8(unzipSync(bytes)['3D/3dmodel.model'])
+    assert.equal(xml(files[single.name]),xml(single.bytes))
+    const assembly=xml(files['commit-grove-user-2028-assembly-'+plateStyle+'.3mf'])
+    const inkCount=source=>source.split('<mesh>').at(-1).match(/<triangle /g).length
+    assert.equal(inkCount(assembly),model.ink.f.length)
+    assert.equal(inkCount(xml(single.bytes)),model.ink.f.length)
+    assert.ok(files['commit-grove-base.3mf'] && files['commit-grove-user-2028-tray.3mf'])
+    assert.ok(strFromU8(files['README.txt']).includes(plateStyle==='wave'?'波形':'年份章'))
+  }
+})

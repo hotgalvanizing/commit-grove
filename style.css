@@ -200,3 +200,33 @@ dialog code{background:#eff4f1;padding:1px 4px;border-radius:4px}
  :root{--gutter:16px}
  .input-row{gap:8px;grid-template-columns:minmax(0,1fr) 80px}
 }
+
+/* Straight-on nameplate comparison, using the actual printable contours. */
+#compare{font-size:12px;gap:5px}
+#compare i{font-size:14px}
+#plateStyles{gap:8px;margin-top:8px}
+#plateStyles button{min-height:37px}
+#platePreview{display:block;width:100%;margin-top:11px;cursor:zoom-in;border-radius:3px}
+#platePreview svg,#plateList svg{width:100%;height:auto}
+#plateDialog{width:min(770px,95vw)}
+#plateDialog p{margin:9px 0 18px}
+#plateList{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+#plateList button{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);width:100%;background:#fff;border:1px solid #dce4df;border-radius:12px;padding:14px 18px;white-space:normal;text-align:left}
+#plateList button:hover{border-color:#8dc4ac;background:#fbfdfc}
+#plateList button[aria-pressed=true]{border-color:#229268;background:#f2faf6;box-shadow:inset 0 0 0 .5px #229268;color:#096c4b}
+#plateList strong{font-size:15px;font-weight:600}
+#plateList small{font-size:12px;color:#697671}
+#plateList .row i{width:19px;height:19px;color:#fff;border-radius:50%;padding:3px;background:var(--green)}
+#plateList [aria-pressed=false] .row i{background:white;border:1px solid #ccd7d1}
+@media (min-width:801px){
+ .styles{gap:15px;padding-block:20px}
+ #lookup{padding-block:20px}
+ #lookup .input-row{margin-top:16px}
+}
+@media (max-width:660px){
+ #plateDialog{padding:18px 14px}
+ #plateList button{padding:12px}
+ #plateDialog p{font-size:12px}
+ #platePreview{padding-block:3px}
+ #plateStyles button{min-height:40px}
+}

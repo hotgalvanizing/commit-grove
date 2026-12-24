@@ -1,4 +1,5 @@
 import { zipSync, strToU8 } from '../vendor/fflate.js'
+import { plateStyles } from './model/inscription.js'
 import { assemble } from './model/index.js'
 
 const types = '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>'
@@ -39,9 +40,13 @@ export function threeMF(model, color, key) {
   }, {level: 5})
 }
 
-export function output({model, color, username, year, source, peak, shape}, keys) {
+export function output({model, color, username, year, source, peak, shape, plateStyle='classic'}, keys) {
   const prefix = 'commit-grove-'+username+'-'+year
-  const entry = key => key === 'base' ? 'commit-grove-base.3mf' : prefix+'-'+key+'.3mf'
+  // Keep existing names for classic plates and all unmodified parts.
+  const variant = plateStyle==='classic' ? '' : '-'+plateStyle
+  const includesInk = key => key==='plate' || key==='assembly'
+  const entry = key => key === 'base' ? 'commit-grove-base.3mf' :
+    prefix+'-'+key+(includesInk(key)?variant:'')+'.3mf'
   if (keys.length === 1) return {name: entry(keys[0]), bytes: threeMF(model, color, keys[0])}
   const files = {}
   for (const key of keys) files[entry(key)] = threeMF(model, color, key)
@@ -50,9 +55,10 @@ export function output({model, color, username, year, source, peak, shape}, keys
     '数据来源为'+source+'，柱型为'+(shape === 'round' ? '圆柱' : '切角方柱')+'，最大柱高 '+peak+' mm。',
     '通用 3MF 文件，单位为毫米。各件保持 100% 比例，在切片器内自行选择设备、耗材和打印板。',
     'base 为通用底座，tray 为带定位耳的可换柱板，plate 为平放的黑白铭牌。按所选部件打包，建议分盘打印。',
+    '铭牌样式为'+plateStyles[plateStyle].name+'。'+plateStyles[plateStyle].detail,
     '铭牌字面朝上。请保持两个部件的相对位置，指定黑底和白字。固定 0.2 mm 层高（含首层）时，第 9 层起换白色。',
     '柱板靠自重入槽，搬动时请托住。从底面两孔交替轻推即可取出。铭牌轻弯后扣入，拆时从底面前孔推出。',
     '如包含 assembly 文件，仅供查看装配效果。实物配合与细字取决于打印机精度，请先试配。'
   ].join('\n'))
-  return {name: prefix+'.zip', bytes: zipSync(files, {level:0})}
+  return {name: prefix+(keys.some(includesInk)?variant:'')+'.zip', bytes: zipSync(files, {level:0})}
 }

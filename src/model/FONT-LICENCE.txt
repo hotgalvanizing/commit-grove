@@ -8,6 +8,13 @@ Copyright 2011, 2022 Canonical Ltd.
 Modified to use three-dimensional reliefs of digits at weight 620 from
 Ubuntu Mono.
 
+Grove Narrow, Grove Mono and Grove Year, in plateFonts.js
+Grove Stamp Faces, in stampTiles.js
+Copyright 2011, 2022, 2023 Canonical Ltd.
+Selected outlines of Ubuntu Sans (weight 670, width 91) and Ubuntu Mono
+(weights 660 and 655) modified into triangulated glyphs. Selected digits
+of Ubuntu Sans (weight 730, width 98) modified into negative cutouts.
+
 -------------------------------
 UBUNTU FONT LICENCE Version 1.0
 -------------------------------

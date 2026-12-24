@@ -1,6 +1,6 @@
 // Printable parts use X across, Y toward the rear, and Z up. All distances are mm.
-import { stand, rim, plaque, mark } from './parts.js'
-import { letters, digits } from './glyphs.js'
+import { stand, rim, plaque } from './parts.js'
+import { buildInk } from './inscription.js'
 
 const center = 83.7012865
 const floor = 12.2
@@ -9,79 +9,6 @@ const round = n => Math.round(1e6 * n) / 1e6
 
 function transform(mesh, fn) {
   return { v: mesh.v.map(fn), f: mesh.f }
-}
-
-// Add one closed relief to the same material as the other letters.
-function append(mesh, part, shift = 0) {
-  const offset = mesh.v.length
-  for (const [x,y,z] of part.v) mesh.v.push([round(x + shift),y,z])
-  for (const [a,b,c] of part.f) mesh.f.push([offset+a,offset+b,offset+c])
-}
-
-function label(username, year) {
-  const ink = { v: [], f: [] }
-  append(ink, mark)
-  let shift = 0
-  for (const digit of [...String(year)].reverse()) {
-    const part = digits[digit]
-    append(ink, part, shift)
-    const x = part.v.map(p => p[0])
-    shift -= Math.max(...x) - Math.min(...x) + 1.35
-  }
-
-  const left = 24 - (center - 78.05)
-  const right = 150.648714 + shift + 1.35 - 5
-  const available = right - left
-  const glyphs = [...username].map(char => {
-    const [points, rings, faces] = letters[char]
-    return { points, rings, faces, width: Math.max(...points.map(p => p[0])) }
-  })
-  const ys = glyphs.flatMap(g => g.points.map(p => p[1]))
-  const top = Math.max(...ys), bottom = Math.min(...ys)
-  const width = line => line.reduce((sum, g) => sum + g.width, 0)
-  const gap = 0.84
-  let lines = [glyphs]
-
-  // Avoid reducing long usernames to hairline strokes on a 0.4 mm nozzle.
-  // Balance their lines by actual printed width and leave the year unobstructed.
-  if (width(glyphs) * 0.06 + (glyphs.length - 1) * 0.58 > available) {
-    let best = Infinity
-    for (let i = 1; i < glyphs.length; ++i) {
-      const a = glyphs.slice(0,i), b = glyphs.slice(i)
-      const delta = Math.abs(width(a) + a.length * 10 - width(b) - b.length * 10)
-      if (delta < best) {
-        lines = [a,b]
-        best = delta
-      }
-    }
-  }
-  const sy = Math.min(lines.length === 1 ? 0.11 : 0.072,
-                      (lines.length === 1 ? 7.36 : 4.80) / (top - bottom))
-  const spacing = Math.min(gap, sy * 10.95)
-  const sx = Math.min(sy, ...lines.map(line =>
-    (available - spacing * (line.length - 1)) / width(line)))
-
-  lines.forEach((line, lineNumber) => {
-    let x0 = left
-    const y0 = 6.1 + ((lines.length - 1) / 2 - lineNumber) * 5.8 - sy * (top + bottom) / 2
-    for (const { points, rings, faces, width } of line) {
-      const lo = ink.v.length, hi = lo + points.length
-      for (const z of [1.6,2.2]) {
-        for (const [x,y] of points) ink.v.push([round(x0+x*sx),round(y0+y*sy),z])
-      }
-      for (const [a,b,c] of faces) ink.f.push([lo+c,lo+b,lo+a],[hi+a,hi+b,hi+c])
-      let cursor = 0
-      for (const count of rings) {
-        for (let i = 0; i < count; ++i) {
-          const a = cursor + i, b = cursor + (i+1)%count
-          ink.f.push([lo+a,lo+b,hi+b],[lo+a,hi+b,hi+a])
-        }
-        cursor += count
-      }
-      x0 += width * sx + spacing
-    }
-  })
-  return ink
 }
 
 // The grid is shared by the surrounding rim and every cell. No overlapping
@@ -167,7 +94,7 @@ function makeTray(rows, shape) {
  *  rows[0] is Saturday (nearest the plaque), rows[6] is Sunday, null = no column.
  *  The fixed part arrays and face indices can be shared. Treat them as immutable.
  */
-export function buildModel({ rows, username, year, shape = 'chamfer' }) {
+export function buildModel({ rows, username, year, shape = 'chamfer', plateStyle = 'classic' }) {
   if (typeof username !== 'string' || !/^[a-zA-Z0-9-]{1,39}$/.test(username)) {
     throw new Error('铭牌文字限 1 至 39 个英文字母、数字或连字符')
   }
@@ -183,7 +110,7 @@ export function buildModel({ rows, username, year, shape = 'chamfer' }) {
       throw new Error('柱高应在 0.2 至 100 毫米之间，缺失日期用 null')
     }
   }
-  return { base: stand, tray: makeTray(rows,shape), plate: plaque, ink: label(username,year) }
+  return { base: stand, tray: makeTray(rows,shape), plate: plaque, ink: buildInk({username,year,rows,plateStyle}) }
 }
 
 /** Place the same printable parts into the stand. explode=1 lifts the tray
